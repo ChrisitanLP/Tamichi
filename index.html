@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>TAMI · NIVEL 22</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  
+  <!-- Fuentes Pixel/RPG -->
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --primary: #ff6b9d;
+      --secondary: #c084fc;
+      --accent: #fbbf24;
+      --bg-dark: #1a0f2e;
+      --bg-darker: #0f0820;
+      --text: #f0e6ff;
+      --border: #8b5cf6;
+      --hp-green: #4ade80;
+      --mp-blue: #60a5fa;
+    }
+
+    body {
+      background: var(--bg-darker);
+      color: var(--text);
+      font-family: 'Press Start 2P', monospace;
+      overflow-x: hidden;
+      line-height: 1.6;
+      position: relative;
+    }
+
+    /* Canvas de estrellas */
+    #starfield {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Contenedor principal */
+    .game-container {
+      position: relative;
+      z-index: 1;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    /* ============================================
+       HERO SECTION - Pantalla de inicio
+    ============================================ */
+    .hero-section {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 40px 20px;
+      position: relative;
+    }
+
+    .game-window {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(255, 107, 157, 0.05));
+      border: 6px solid var(--border);
+      border-radius: 15px;
+      padding: 180px 100px;
+      box-shadow: 
+        0 0 0 2px var(--bg-darker),
+        0 0 20px rgba(139, 92, 246, 0.3),
+        inset 0 0 30px rgba(139, 92, 246, 0.1);
+      max-width: 1000px;
+      position: relative;
+    }
+
+    .window-header {
+      position: absolute;
+      top: -2px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bg-darker);
+      padding: 0 20px;
+      font-size: 0.7rem;
+      color: var(--accent);
+      letter-spacing: 2px;
+    }
+
+    .level-up-badge {
+      display: inline-block;
+      background: var(--accent);
+      color: var(--bg-darker);
+      padding: 10px 20px;
+      font-size: 0.9rem;
+      letter-spacing: 3px;
+      margin-bottom: 40px;
+      box-shadow: 0 4px 0 #d97706;
+      animation: bounce-badge 2s ease-in-out infinite;
+    }
+
+    .hero-title {
+      font-size: clamp(2.5rem, 10vw, 5.8rem);
+      margin: 20px 0;
+      text-shadow: 
+        3px 3px 0 var(--primary),
+        6px 6px 0 var(--secondary);
+      letter-spacing: 4px;
+      animation: title-glow 3s ease-in-out infinite;
+    }
+
+    .hero-subtitle {
+      font-size: clamp(1rem, 3vw, 1.5rem);
+      color: var(--primary);
+      margin: 20px 0;
+      letter-spacing: 3px;
+    }
+
+    .date-display {
+      font-size: 0.75rem;
+      color: var(--accent);
+      margin-top: 15px;
+      opacity: 0.9;
+    }
+
+    .stats-bar {
+      display: flex;
+      gap: 50px;
+      justify-content: center;
+      margin-top: 40px;
+      flex-wrap: wrap;
+    }
+
+    .stat {
+      text-align: left;
+    }
+
+    .stat-label {
+      font-size: 0.6rem;
+      color: var(--text);
+      opacity: 0.8;
+      margin-bottom: 5px;
+    }
+
+    .stat-bar {
+      width: 200px;
+      height: 20px;
+      background: var(--bg-darker);
+      border: 2px solid;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-bar.hp { border-color: var(--hp-green); }
+    .stat-bar.exp { border-color: var(--accent); }
+
+    .stat-fill {
+      height: 100%;
+      animation: fill-bar 2s ease-out forwards;
+    }
+
+    .stat-fill.hp { background: var(--hp-green); }
+    .stat-fill.exp { background: var(--accent); }
+
+    .start-prompt {
+      margin-top: 80px;
+      margin-bottom: -20px;
+      font-size: 0.8rem;
+      color: var(--text);
+      opacity: 0.7;
+      animation: blink 1.5s infinite;
+      cursor: pointer;
+    }
+
+    /* ============================================
+       SECCIONES DE CATEGORÍA
+    ============================================ */
+    .category-section {
+      padding: 100px 80px;
+      position: relative;
+    }
+
+    .section-header {
+      text-align: center;
+      margin-bottom: 50px;
+    }
+
+    .section-tag {
+      display: inline-block;
+      background: var(--bg-dark);
+      border: 2px solid var(--border);
+      padding: 15px 30px;
+      font-size: 0.75rem;
+      letter-spacing: 2px;
+      margin-bottom: 50px;
+      color: var(--accent);
+    }
+
+    .section-title {
+      font-size: clamp(1.8rem, 5vw, 3rem);
+      margin-bottom: 15px;
+      text-shadow: 2px 2px 0 var(--primary);
+      letter-spacing: 3px;
+    }
+
+    .section-description {
+      font-size: 0.85rem;
+      line-height: 2;
+      max-width: 700px;
+      margin: 0 auto;
+      color: var(--text);
+      opacity: 0.9;
+    }
+
+    /* Galería de items */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 30px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .gallery-item {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.15), rgba(255, 107, 157, 0.1));
+      border: 3px solid var(--border);
+      padding: 0;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      aspect-ratio: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .gallery-item:hover {
+      transform: translateY(-8px);
+      border-color: var(--primary);
+      box-shadow: 0 8px 25px rgba(255, 107, 157, 0.4);
+    }
+
+    .gallery-item:hover .item-overlay {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .item-icon img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+        display: block;
+    }
+
+    .item-name {
+      background: var(--bg-dark);
+      padding: 20px;
+      font-size: 1.2rem;
+      text-align: center;
+      border-top: 2px solid var(--border);
+      letter-spacing: 2px;
+    }
+
+    .item-overlay {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: linear-gradient(to top, rgba(10, 8, 32, 0.98), rgba(10, 8, 32, 0.95));
+      padding: 20px;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.3s ease;
+      border-top: 2px solid var(--primary);
+    }
+
+    .overlay-title {
+      font-size: 1.2rem;
+      margin-bottom: 10px;
+      color: var(--accent);
+      letter-spacing: 1px;
+    }
+
+    .overlay-text {
+      font-size: 1.25rem;
+      line-height: 1.1;
+      opacity: 0.9;
+      font-family: 'VT323', monospace;
+      letter-spacing: 0.9px;
+    }
+
+    .item-link {
+      display: inline-block;
+      margin-top: 10px;
+      font-size: 0.9rem;
+      color: var(--primary);
+      text-decoration: none;
+      opacity: 0.7;
+      transition: opacity 0.2s;
+    }
+
+    .item-link:hover {
+      opacity: 1;
+    }
+
+    /* ============================================
+       SECCIÓN FINAL
+    ============================================ */
+    .finale-section {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+      text-align: center;
+    }
+
+    .finale-box {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.2), rgba(255, 107, 157, 0.15));
+      border: 6px solid var(--border);
+      padding: 180px 100px;
+      border-radius: 15px;
+      max-width: 1000px;
+      position: relative;
+      box-shadow: 0 0 40px rgba(139, 92, 246, 0.3);
+    }
+
+    .finale-tag {
+      display: inline-block;
+      background: var(--accent);
+      color: var(--bg-darker);
+      padding: 10px 20px;
+      font-size: 0.9rem;
+      letter-spacing: 3px;
+      margin-bottom: 40px;
+      box-shadow: 0 4px 0 #d97706;
+    }
+
+    .finale-message {
+      font-size: clamp(1.7rem, 10vw, 1.2rem);
+      line-height: 3;
+      margin-bottom: 30px;
+      font-family: 'VT323', monospace;
+      letter-spacing: 1px;
+    }
+
+    .finale-highlight {
+      color: var(--primary);
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.6em;
+    }
+
+    .signature {
+      margin-top: 50px;
+      font-size: 0.7rem;
+      opacity: 0.7;
+      letter-spacing: 3px;
+    }
+
+    .pixel-heart {
+      display: inline-block;
+      color: var(--primary);
+      animation: heartbeat 1.5s ease-in-out infinite;
+    }
+
+    /* ============================================
+       ANIMACIONES
+    ============================================ */
+    @keyframes bounce-badge {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    @keyframes title-glow {
+      0%, 100% { 
+        text-shadow: 
+          3px 3px 0 var(--primary),
+          6px 6px 0 var(--secondary);
+      }
+      50% { 
+        text-shadow: 
+          3px 3px 10px var(--primary),
+          6px 6px 20px var(--secondary);
+      }
+    }
+
+    @keyframes fill-bar {
+      from { width: 0; }
+      to { width: 100%; }
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 0.7; }
+      50% { opacity: 0.2; }
+    }
+
+    @keyframes heartbeat {
+      0%, 100% { transform: scale(1); }
+      25% { transform: scale(1.2); }
+      50% { transform: scale(1); }
+    }
+
+    /* ============================================
+       RESPONSIVE
+    ============================================ */
+    @media (max-width: 768px) {
+      .stats-bar {
+        gap: 20px;
+      }
+
+      .stat-bar {
+        width: 150px;
+      }
+
+      .gallery-grid {
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 20px;
+      }
+
+      .section-header {
+        margin-bottom: 40px;
+      }
+
+      .category-section {
+        padding: 60px 15px;
+      }
+
+      .finale-box {
+        padding: 40px 25px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .hero-section {
+        padding: 30px 15px;
+      }
+
+      .game-window {
+        padding: 25px 15px;
+        border-width: 3px;
+      }
+
+      .level-up-badge {
+        font-size: 0.6rem;
+        padding: 6px 15px;
+      }
+
+      .stats-bar {
+        flex-direction: column;
+        align-items: center;
+        gap: 15px;
+      }
+
+      .stat-bar {
+        width: 200px;
+      }
+
+      .gallery-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+
+      .gallery-item {
+        max-width: 400px;
+        margin: 0 auto;
+      }
+
+      .item-icon {
+        font-size: 3rem;
+      }
+
+      .section-description {
+        font-size: 0.7rem;
+      }
+
+      .finale-message {
+        font-size: 0.85rem;
+      }
+    }
+
+    /* Utilidades */
+    .fade-in {
+      opacity: 0;
+      animation: fadeIn 1s ease-out forwards;
+    }
+
+    @keyframes fadeIn {
+      to { opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Canvas de estrellas -->
+  <canvas id="starfield"></canvas>
+
+  <div class="game-container">
+
+    <!-- ============================================
+         HERO SECTION
+    ============================================ -->
+    <section class="hero-section">
+      <div class="game-window">
+        <div class="window-header"></div>
+        
+        <div class="level-up-badge">¡NIVEL DESBLOQUEADO!</div>
+        
+        <h1 class="hero-title">TAMI</h1>
+        <p class="hero-subtitle">NIVEL 22</p>
+        <p class="date-display">10.02.2026</p>
+
+        <div class="stats-bar">
+          <div class="stat">
+            <div class="stat-label">EXP</div>
+            <div class="stat-bar exp">
+              <div class="stat-fill exp"></div>
+            </div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">VIDA</div>
+            <div class="stat-bar hp">
+              <div class="stat-fill hp"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="start-prompt">▼ TOCA AQUÍ ▼</div>
+      </div>
+    </section>
+
+    <!-- ============================================
+         MÚSICA
+    ============================================ -->
+    <section class="category-section" id="musica">
+      <div class="section-header">
+        <div class="section-tag">SONIDOS</div>
+        <h2 class="section-title">LO QUE SUENA EN TU CABEZA</h2>
+        <p class="section-description">
+          La música que te define.<br>
+          Cada canción es un portal a otra dimensión.
+        </p>
+      </div>
+
+      <div class="gallery-grid">
+        <!-- Junior H -->
+        <div class="gallery-item">
+            <div class="item-icon">
+                <img src="https://i.pinimg.com/736x/f1/21/6f/f1216f5596598d8e525d8287cee96e9f.jpg" alt="Junior H">
+            </div>
+            <div class="item-name">JUNIOR H</div>
+            <div class="item-overlay">
+                <div class="overlay-title">CORRIDOS TUMBADOS</div>
+                <div class="overlay-text">
+                Letras que duelen y sanan.<br>
+                Voz que habla sin filtro.<br>
+                Tu refugio en la madrugada.
+                </div>
+                <a href="https://open.spotify.com/intl-es/artist/7Gi6gjaWy3DxyilpF1a8Is" target="_blank" class="item-link">→ Escuchar</a>
+            </div>
+        </div>
+
+        <!-- Joji -->
+        <div class="gallery-item">
+          <div class="item-icon">
+                <img src="https://tse4.mm.bing.net/th/id/OIP.T-GMpiLFYP-sOqC5hhrqdgHaHa?pid=ImgDet&w=474&h=474&rs=1&o=7&rm=3" alt="Junior H">
+            </div>
+          <div class="item-name">JOJI</div>
+          <div class="item-overlay">
+            <div class="overlay-title">MELANCOLÍA ETERNA</div>
+            <div class="overlay-text">
+              Tristeza que abraza.<br>
+              Sonidos envolventes.<br>
+              Sentir sin explicar.
+            </div>
+            <a href="https://open.spotify.com/artist/3MZsBdqDrRTJihTHQrO6Dq" target="_blank" class="item-link">→ Escuchar</a>
+          </div>
+        </div>
+
+        <!-- BTS -->
+        <div class="gallery-item">
+          <div class="item-icon">
+                <img src="https://www.tonyaguilar.es/wp-content/archivos/bts-1.jpg" alt="Junior H">
+            </div>
+          <div class="item-name">BTS</div>
+          <div class="item-overlay">
+            <div class="overlay-title">EJÉRCITO MORADO</div>
+            <div class="overlay-text">
+              Energía desbordante.<br>
+              Mensajes de esperanza.<br>
+              Brillar sin pedir permiso.
+            </div>
+            <a href="https://open.spotify.com/artist/3Nrfpe0tUJi4K4DXYWgMUX" target="_blank" class="item-link">→ Escuchar</a>
+          </div>
+        </div>
+
+        <!-- Willie Colón -->
+        <div class="gallery-item">
+          <div class="item-icon">
+                <img src="https://rtvc-assets-radionacional-v2.s3.amazonaws.com/s3fs-public/senalradio/articulo-noticia/galeriaimagen/lp_-_tp_secrets_-willie_colon2.jpg" alt="Junior H">
+            </div>
+          <div class="item-name">WILLIE COLÓN</div>
+          <div class="item-overlay">
+            <div class="overlay-title">SALSA DE VERDAD</div>
+            <div class="overlay-text">
+              Trombón legendario.<br>
+              Ritmo que no perdona.<br>
+              Bailar sin pensar.
+            </div>
+            <a href="https://open.spotify.com/intl-es/artist/7x5Slu7yTE5icZjNsc3OzW" target="_blank" class="item-link">→ Escuchar</a>
+          </div>
+        </div>
+
+        <!-- Frankie Ruiz -->
+        <div class="gallery-item">
+          <div class="item-icon">
+                <img src="https://images.coveralia.com/audio/f/Frankie_Ruiz-El_Papa_De_La_Salsa-Frontal.jpg" alt="Junior H">
+            </div>
+          <div class="item-name">FRANKIE RUIZ</div>
+          <div class="item-overlay">
+            <div class="overlay-title">VOZ INMORTAL</div>
+            <div class="overlay-text">
+              El papá de la salsa.<br>
+              Sentimiento puro.<br>
+              Nostalgia que cura.
+            </div>
+            <a href="https://open.spotify.com/intl-es/artist/4dLvccxeQIM5u80Ri0u9OV" target="_blank" class="item-link">→ Escuchar</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================
+         COMIDA
+    ============================================ -->
+    <section class="category-section" id="comida">
+      <div class="section-header">
+        <div class="section-tag">SABORES</div>
+        <h2 class="section-title">LO QUE TE GUSTA COMER</h2>
+        <p class="section-description">
+          No pides permiso para amar lo que amas.<br>
+          Tu paladar no sigue reglas.
+        </p>
+      </div>
+
+      <div class="gallery-grid">
+        <!-- Pizza con piña -->
+        <div class="gallery-item">
+          <div class="item-icon">
+                <img src="https://img.freepik.com/premium-photo/pizza-with-pineapple-ham-toppings-sits-wooden-board_99233-37499.jpg" alt="Junior H">
+            </div>
+          <div class="item-name">PIZZA HAWAIANA</div>
+          <div class="item-overlay">
+            <div class="overlay-title">REBELDÍA CULINARIA</div>
+            <div class="overlay-text">
+              Dulce y salado unidos.<br>
+              Sin complejos, sin excusas.<br>
+              Autenticidad pura.
+            </div>
+          </div>
+        </div>
+
+        <!-- Sushi -->
+        <div class="gallery-item">
+          <div class="item-icon">
+                <img src="https://img.freepik.com/fotos-premium/atun-sushi-plato-blanco_108280-59.jpg" alt="Junior H">
+            </div>
+          <div class="item-name">SUSHI</div>
+          <div class="item-overlay">
+            <div class="overlay-title">SALSA DE ANGUILA</div>
+            <div class="overlay-text">
+              Elegancia asiática.<br>
+              Sabor intenso y dulce.<br>
+              Experiencia completa.
+            </div>
+          </div>
+        </div>
+
+        <!-- Chips Ahoy -->
+        <div class="gallery-item">
+          <div class="item-icon">
+                <img src="https://images.heb.com/is/image/HEBGrocery/008878503-9?jpegSize=150&hei=1400&fit=constrain&qlt=75&v=1" alt="Junior H">
+            </div>
+          <div class="item-name">CHIPS AHOY</div>
+          <div class="item-overlay">
+            <div class="overlay-title">DULCE NOSTALGIA</div>
+            <div class="overlay-text">
+              Infancia en cada bocado.<br>
+              Consuelo instantáneo.<br>
+              Felicidad simple.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================
+         ANIME
+    ============================================ -->
+    <section class="category-section" id="anime">
+      <div class="section-header">
+        <div class="section-tag">ANIMACIÓN</div>
+        <h2 class="section-title">ANIMES QUE MARCARON</h2>
+        <p class="section-description">
+          Series que te marcaron.<br>
+          Cada historia dejó algo en ti.
+        </p>
+      </div>
+
+      <div class="gallery-grid">
+        <!-- Attack on Titan -->
+        <div class="gallery-item">
+          <div class="item-icon">
+                <img src="https://3.bp.blogspot.com/-WVcftSIfmAc/WfYAMxLu9UI/AAAAAAAADLU/SaGM-bOc_nslJjY1UMC4hjfnMYvUq_N4wCLcBGAs/s1600/snk-season-3-visual.jpg" alt="Junior H">
+            </div>
+          <div class="item-name">ATTACK ON TITAN</div>
+          <div class="item-overlay">
+            <div class="overlay-title">LIBERTAD Y LUCHA</div>
+            <div class="overlay-text">
+              Avanzar pese al miedo.<br>
+              Cuestionarlo todo.<br>
+              Decisiones que definen.
+            </div>
+          </div>
+        </div>
+
+        <!-- Evangelion -->
+        <div class="gallery-item">
+          <div class="item-icon">
+                <img src="https://pbs.twimg.com/media/En2R44BW8AMcnuV.jpg:large" alt="Junior H">
+            </div>
+          <div class="item-name">EVANGELION</div>
+          <div class="item-overlay">
+            <div class="overlay-title">INTROSPECCIÓN</div>
+            <div class="overlay-text">
+              Sentir demasiado es válido.<br>
+              Vulnerabilidad como fuerza.<br>
+              Identidad en construcción.
+            </div>
+          </div>
+        </div>
+
+        <!-- Doraemon -->
+        <div class="gallery-item">
+          <div class="item-icon">
+                <img src="https://4kwallpapers.com/images/wallpapers/doraemon-5k-1440x2560-13819.jpg" alt="Junior H">
+            </div>
+          <div class="item-name">DORAEMON</div>
+          <div class="item-overlay">
+            <div class="overlay-title">REFUGIO ETERNO</div>
+            <div class="overlay-text">
+              Amistad incondicional.<br>
+              Magia cotidiana.<br>
+              Ternura protegida.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================
+         JUEGOS
+    ============================================ -->
+    <section class="category-section" id="juegos">
+      <div class="section-header">
+        <div class="section-tag">JUEGOS</div>
+        <h2 class="section-title">DONDE TE PIERDES HORAS</h2>
+        <p class="section-description">
+          Construir, sobrevivir, competir.<br>
+          Mundos donde pierdes la noción del tiempo.
+        </p>
+      </div>
+
+      <div class="gallery-grid">
+        <!-- Minecraft -->
+        <div class="gallery-item">
+          <div class="item-icon">
+                <img src="https://tse4.mm.bing.net/th/id/OIP.B1t-jmp-xJuit3p5Rhq_8AHaHa?w=1024&h=1024&rs=1&pid=ImgDetMain&o=7&rm=3" alt="Junior H">
+            </div>
+          <div class="item-name">MINECRAFT</div>
+          <div class="item-overlay">
+            <div class="overlay-title">CREACIÓN INFINITA</div>
+            <div class="overlay-text">
+              Cada bloque cuenta.<br>
+              Construir sin presión.<br>
+              Tu mundo, tus reglas.
+            </div>
+          </div>
+        </div>
+
+        <!-- Stardew Valley -->
+        <div class="gallery-item">
+          <div class="item-icon">
+                <img src="https://images.tcdn.com.br/img/img_prod/782660/revista_superposter_detonado_resident_evil_2_claire_107_2_82dc4efbd6c29ccc1640abdde6220423_20230626165355.jpg" alt="Junior H">
+            </div>
+          <div class="item-name">RESIDENT EVIL</div>
+          <div class="item-overlay">
+            <div class="overlay-title">SURVIVAL HORROR</div>
+            <div class="overlay-text">
+              Adrenalina pura.<br>
+              Sustos que valen la pena.<br>
+              Sobrevivir contra todo.
+            </div>
+          </div>
+        </div>
+
+        <!-- Animal Crossing -->
+        <div class="gallery-item">
+          <div class="item-icon">
+                <img src="https://tse4.mm.bing.net/th/id/OIP.sA0qYZHzMVCUbDCS2eCp5gAAAA?w=349&h=406&rs=1&pid=ImgDetMain&o=7&rm=3" alt="Junior H">
+            </div>
+          <div class="item-name">LEAGUE OF LEGENDS</div>
+          <div class="item-overlay">
+            <div class="overlay-title">COMPETITIVO INTENSO</div>
+            <div class="overlay-text">
+              Una partida más.<br>
+              Estrategia y reflejos.<br>
+              Nunca es la última.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================
+         FINALE
+    ============================================ -->
+    <section class="finale-section">
+      <div class="finale-box">
+        <div class="finale-tag">◈ MISIÓN COMPLETADA ◈</div>
+        
+        <div class="finale-message">
+          Tami,<br><br>
+          
+          El nivel 22 no es el final.<br>
+          Es el inicio de un nuevo capítulo.<br><br>
+          
+          El 22 no es solo un número.<br>
+          Es otro año más siendo tú.<br><br>
+
+          Que sigas sintiendo sin miedo,<br>
+          amando sin disculpas,<br>
+          brillando a tu manera.<br>
+          Siendo exactamente quien eres.<br><br>
+          
+          Tu mundo sigue creciendo.<br>
+          Bloque a bloque.<br>
+          Canción a canción.<br><br>
+
+          No cambies.<br>
+          El mundo ya tiene suficientes copias.<br><br>
+          
+          <span class="finale-highlight">Feliz cumpleaños Tamichi.</span>
+        </div>
+
+        <div class="signature">
+          <span class="pixel-heart">♥</span> 10 DE FEBRERO 2026 <span class="pixel-heart">♥</span><br>
+          NUEVA PARTIDA INICIADA
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // ============================================
+    // SISTEMA DE ESTRELLAS REALISTA
+    // ============================================
+    const canvas = document.getElementById('starfield');
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = document.documentElement.scrollHeight;
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    // Crear estrellas con diferentes tamaños y opacidades
+    const stars = [];
+    const starCount = 150;
+
+    for (let i = 0; i < starCount; i++) {
+      stars.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        size: Math.random() * 2 + 0.5,
+        opacity: Math.random(),
+        twinkleSpeed: Math.random() * 0.02 + 0.005,
+        twinkleDirection: Math.random() > 0.5 ? 1 : -1
+      });
+    }
+
+    function drawStars() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      stars.forEach(star => {
+        // Efecto de parpadeo (twinkle)
+        star.opacity += star.twinkleSpeed * star.twinkleDirection;
+        
+        if (star.opacity >= 1) {
+          star.opacity = 1;
+          star.twinkleDirection = -1;
+        } else if (star.opacity <= 0.2) {
+          star.opacity = 0.2;
+          star.twinkleDirection = 1;
+        }
+
+        // Dibujar estrella
+        ctx.fillStyle = `rgba(255, 255, 255, ${star.opacity})`;
+        ctx.beginPath();
+        ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      requestAnimationFrame(drawStars);
+    }
+
+    drawStars();
+
+    // ============================================
+    // SMOOTH SCROLL
+    // ============================================
+    document.querySelector('.start-prompt').addEventListener('click', () => {
+      document.getElementById('musica').scrollIntoView({ 
+        behavior: 'smooth' 
+      });
+    });
+
+    // ============================================
+    // INTERSECTION OBSERVER PARA ANIMACIONES
+    // ============================================
+    const observerOptions = {
+      threshold: 0.1,
+      rootMargin: '0px 0px -100px 0px'
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('fade-in');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, observerOptions);
+
+    // Observar secciones
+    document.querySelectorAll('.category-section, .finale-section').forEach(section => {
+      observer.observe(section);
+    });
+  </script>
+
+</body>
+</html>
